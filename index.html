@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>海老天投げ</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F7FA 80%, #8D6E63 80%, #5D4037 100%);
+            cursor: crosshair;
+            font-family: sans-serif;
+            user-select: none;
+        }
+
+        .instruction {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 10px 20px;
+            border-radius: 20px;
+            pointer-events: none;
+            color: #333;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .ebiten {
+            position: absolute;
+            font-size: 40px;
+            pointer-events: none;
+            transform-origin: center center;
+            z-index: 10;
+        }
+
+        .smoke {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #fff;
+            border-radius: 50%;
+            animation: puff 0.5s ease-out forwards;
+            opacity: 0.8;
+        }
+
+        @keyframes puff {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(3); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="instruction">クリックして 🍤海老天 を投げよう！</div>
+
+    <script>
+        document.addEventListener('click', function(e) {
+            throwEbiten(e.clientX, e.clientY);
+        });
+
+        function throwEbiten(targetX, targetY) {
+            const ebi = document.createElement('div');
+            ebi.textContent = '🍤';
+            ebi.className = 'ebiten';
+            document.body.appendChild(ebi);
+
+            const startX = window.innerWidth / 2;
+            const startY = window.innerHeight + 50;
+
+            const controlX = (startX + targetX) / 2;
+            const controlY = Math.min(startY, targetY) - 400;
+
+            const startTime = performance.now();
+            const duration = 1000;
+
+            let prevX = startX;
+            let prevY = startY;
+
+            function animate(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+
+                const t = progress;
+                const x = Math.pow(1 - t, 2) * startX + 
+                          2 * (1 - t) * t * controlX + 
+                          Math.pow(t, 2) * targetX;
+                const y = Math.pow(1 - t, 2) * startY + 
+                          2 * (1 - t) * t * controlY + 
+                          Math.pow(t, 2) * targetY;
+                const dx = x - prevX;
+                const dy = y - prevY;
+                const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+
+                ebi.style.left = `${x - 20}px`; 
+                ebi.style.top = `${y - 20}px`;
+                ebi.style.transform = `rotate(${angle + 45}deg)`;
+
+                prevX = x;
+                prevY = y;
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    createLandingEffect(targetX, targetY);
+                    setTimeout(() => {
+                        ebi.remove();
+                    }, 2000); 
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        function createLandingEffect(x, y) {
+            for (let i = 0; i < 5; i++) {
+                const smoke = document.createElement('div');
+                smoke.className = 'smoke';
+                smoke.style.left = (x + (Math.random() * 20 - 10)) + 'px';
+                smoke.style.top = (y + (Math.random() * 10 - 5)) + 'px';
+                document.body.appendChild(smoke);
+                setTimeout(() => smoke.remove(), 500);
+            }
+        }
+    </script>
+</body>
+</html>
